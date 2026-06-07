@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Particles | Pigments | Processes &middot; Datasheet I</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --ink: #0a0908;
+  --ink-soft: #3a3530;
+  --ink-faint: #8a857e;
+  --ink-ghost: #c8c4be;
+  --rule: #ececea;
+
+  --c-co2:       #b8341c;
+  --c-methane:   #42a5f5;
+  --c-pfas:      #9c27b0;
+  --c-coal:      #1a1a1a;
+  --c-cement:    #c9b98a;
+  --c-steel:     #7a8a9a;
+  --c-aluminium: #a8d4e8;
+  --c-plastic:   #e91e63;
+  --c-synthN:    #7cb342;
+  --c-phosphate: #ffb300;
+  --c-mercury:   #5d4037;
+  --c-so2:       #8b6f3d;
+  --c-lead:      #1d4e89;
+  --c-cfcs:      #00897b;
+  --c-ddt:       #e8814a;
+
+  --font: 'Avenir Next', 'Avenir', 'AvenirNext-Regular', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#stage {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: min(100vw, 56.25vh);
+  height: min(100vh, 177.78vw);
+  transform: translate(-50%, -50%);
+  background: var(--bg);
+  overflow: hidden;
+  container-type: size;
+}
+
+#glitter {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+#content {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  padding: 4cqw;
+  gap: 2cqw;
+}
+
+.header { display: flex; flex-direction: column; gap: 0.4cqw; }
+
+.header-mark {
+  font-family: var(--font);
+  font-size: 1.05cqw;
+  letter-spacing: 0.4em;
+  color: var(--ink-faint);
+  text-transform: uppercase;
+  font-weight: 400;
+}
+
+.header-title {
+  font-family: var(--font);
+  font-size: 4.4cqw;
+  font-weight: 200;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+}
+
+.header-title .pipe {
+  display: inline-block;
+  margin: 0 0.4em;
+  color: var(--ink-faint);
+  font-weight: 200;
+}
+
+.header-sub {
+  font-family: var(--font);
+  font-size: 1.4cqw;
+  color: var(--ink-soft);
+  margin-top: 0.4cqw;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+.year-bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 3cqw;
+  padding: 1.5cqw 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+.year-display {
+  font-family: var(--font);
+  font-size: 8.5cqw;
+  line-height: 0.9;
+  font-weight: 200;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  min-width: 19cqw;
+}
+
+.year-context {
+  font-family: var(--font);
+  font-size: 1.45cqw;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  opacity: 0;
+  transition: opacity 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+  max-width: 95%;
+  font-weight: 400;
+  min-height: 2.6em;
+}
+.year-context.is-visible { opacity: 1; }
+
+.year-progress {
+  font-family: var(--font);
+  font-size: 0.95cqw;
+  letter-spacing: 0.18em;
+  color: var(--ink-faint);
+  text-transform: uppercase;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  gap: 1.5cqw;
+  min-height: 0;
+}
+
+.chart {
+  position: relative;
+  background: #ffffff;
+  border: 1px solid var(--rule);
+  padding: 1.4cqw 1.4cqw 1.1cqw 1.4cqw;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 0.4cqw;
+  overflow: hidden;
+}
+
+.chart::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 3px;
+  height: 100%;
+  background: var(--chart-color, var(--ink));
+}
+
+.chart-name {
+  font-family: var(--font);
+  font-size: 1.4cqw;
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--ink);
+  letter-spacing: -0.005em;
+}
+
+.chart-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5cqw;
+  font-family: var(--font);
+  font-size: 0.85cqw;
+  color: var(--ink-faint);
+  letter-spacing: 0.06em;
+  font-weight: 400;
+}
+
+.chart-formula { color: var(--chart-color); font-weight: 500; font-size: 0.9cqw; }
+
+.chart-canvas-wrap { position: relative; min-height: 0; }
+.chart-canvas-wrap canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+
+.chart-footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: baseline;
+  font-family: var(--font);
+  font-size: 0.8cqw;
+  color: var(--ink-soft);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+.chart-footer > div:nth-child(2) { text-align: center; }
+.chart-footer > div:nth-child(3) { text-align: right; }
+
+.chart-footer .ctf-label {
+  color: var(--ink-faint);
+  font-size: 0.65cqw;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-bottom: 0.15cqw;
+  font-weight: 500;
+}
+
+.chart-footer .ctf-value { color: var(--ink); font-weight: 500; font-size: 0.95cqw; }
+.chart-footer .ctf-now { color: var(--chart-color); font-weight: 600; }
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 1cqw;
+  font-family: var(--font);
+  font-size: 0.8cqw;
+  letter-spacing: 0.22em;
+  color: var(--ink-faint);
+  text-transform: uppercase;
+  font-weight: 400;
+}
+
+#restart-flash {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: var(--bg);
+  z-index: 10;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+#restart-flash.is-flashing { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <canvas id="glitter"></canvas>
+
+  <div id="content">
+    <header class="header">
+      <div class="header-mark">Datasheet I &middot; Materials</div>
+      <h1 class="header-title">Particles<span class="pipe">|</span>Pigments<span class="pipe">|</span>Processes</h1>
+      <div class="header-sub">Annual flow of fifteen materials, 1800 to 2023.</div>
+    </header>
+
+    <div class="year-bar">
+      <div id="year-display" class="year-display">1800</div>
+      <div id="year-context" class="year-context"></div>
+      <div id="year-progress" class="year-progress">000 / 224</div>
+    </div>
+
+    <div id="grid" class="grid"></div>
+
+    <footer class="footer">
+      <div>1800 &mdash; 2023</div>
+      <div>v1.7 &middot; Datasheet I of N</div>
+    </footer>
+
+    <div id="restart-flash"></div>
+  </div>
+</div>
+
+<script>
+const ANCHORS = {
+  co2:       {1800:0.03, 1820:0.05, 1850:0.20, 1870:0.50, 1880:0.80, 1890:1.20, 1900:1.95, 1913:3.40, 1929:4.10, 1932:3.30, 1939:4.20, 1945:4.20, 1950:5.95, 1960:9.40, 1970:14.85, 1980:19.45, 1990:22.50, 2000:25.45, 2010:33.70, 2019:37.10, 2020:35.40, 2023:37.40},
+  coal:      {1800:0.015, 1850:0.085, 1900:0.78, 1913:1.34, 1929:1.55, 1932:1.10, 1950:1.83, 1960:2.55, 1970:2.93, 1980:3.78, 1990:4.69, 2000:4.65, 2010:7.30, 2013:8.19, 2020:7.70, 2023:8.70},
+  steel:     {1800:0.05, 1850:0.25, 1880:4.0, 1900:28.0, 1913:76.0, 1929:121.0, 1932:51.0, 1945:113.0, 1950:189.0, 1960:346.0, 1970:595.0, 1980:717.0, 1990:770.0, 2000:851.0, 2010:1433.0, 2014:1670.0, 2020:1864.0, 2023:1892.0},
+  cement:    {1800:0.0, 1850:0.0005, 1900:0.012, 1929:0.055, 1932:0.040, 1950:0.133, 1970:0.580, 1980:0.884, 1990:1.160, 2000:1.660, 2010:3.310, 2014:4.180, 2023:4.10},
+  aluminium: {1800:0.0, 1886:0.00003, 1900:0.0073, 1929:0.273, 1932:0.155, 1950:1.51, 1960:4.55, 1970:9.65, 1980:16.0, 1990:19.4, 2000:24.5, 2010:41.4, 2020:65.3, 2023:70.59},
+  plastic:   {1800:0.0, 1907:0.001, 1950:2.0, 1960:8.0, 1970:35, 1980:70, 1990:120, 2000:213, 2010:280, 2018:460, 2020:367, 2023:413},
+  synthN:    {1800:0.0, 1913:0.005, 1929:1.20, 1950:4.0, 1960:11.5, 1970:32.0, 1980:60.0, 1990:78.0, 2000:86.0, 2010:105.0, 2019:123.0, 2023:120.0},
+  phosphate: {1800:0.0, 1842:0.001, 1900:0.50, 1929:2.10, 1950:6.5, 1970:22.0, 1980:32.0, 1990:35.0, 2000:32.0, 2010:39.0, 2019:47.0, 2023:45.7},
+  so2:       {1800:1.0, 1850:4.4, 1900:26, 1929:65, 1950:95, 1970:143, 1980:152, 1990:121, 2000:110, 2005:140, 2010:110, 2020:85, 2023:50},
+  cfcs:      {1800:0.0, 1928:0.001, 1950:25, 1960:130, 1970:700, 1985:1050, 1988:1150, 1990:950, 2000:200, 2010:35, 2020:18, 2023:15},
+  ddt:       {1800:0.0, 1939:0.001, 1945:5, 1950:25, 1962:82, 1963:82, 1972:50, 1980:30, 1990:15, 2000:8, 2010:4.0, 2020:1.5, 2023:0.31},
+  mercury:   {1800:600, 1850:700, 1879:2200, 1900:2000, 1920:2400, 1950:2200, 1970:2200, 1980:2300, 1990:2000, 2000:1900, 2010:2100, 2015:2220, 2023:2500},
+  lead:      {1800:30, 1850:80, 1900:220, 1929:290, 1932:200, 1950:280, 1970:380, 1980:440, 1990:250, 2000:130, 2010:80, 2021:60, 2023:50},
+  methane:   {1800:60, 1850:80, 1900:110, 1929:150, 1950:180, 1970:280, 1980:320, 1990:340, 2000:350, 2010:365, 2020:395, 2023:400},
+  pfas:      {1800:0.0, 1938:0.0, 1947:0.05, 1950:0.1, 1960:0.5, 1970:2, 1980:5, 1990:10, 2000:17, 2002:14, 2010:11, 2015:13, 2020:16, 2023:17},
+};
+
+const MATERIALS = [
+  {id:'co2',       name:'Carbon Dioxide',     formula:'CO\u2082',                     unit:'Gt'},
+  {id:'methane',   name:'Methane',            formula:'CH\u2084',                     unit:'Mt'},
+  {id:'pfas',      name:'PFAS',               formula:'C\u2099F\u2099',                unit:'kt'},
+  {id:'coal',      name:'Coal',               formula:'C',                            unit:'Gt'},
+  {id:'cement',    name:'Cement',             formula:'CaO',                          unit:'Gt'},
+  {id:'steel',     name:'Crude Steel',        formula:'Fe',                           unit:'Mt'},
+  {id:'aluminium', name:'Primary Aluminium',  formula:'Al',                           unit:'Mt'},
+  {id:'plastic',   name:'Plastic',            formula:'(C\u2082H\u2084)\u2099',       unit:'Mt'},
+  {id:'synthN',    name:'Synthetic Nitrogen', formula:'NH\u2083',                     unit:'Mt N'},
+  {id:'phosphate', name:'Phosphate',          formula:'P\u2082O\u2085',               unit:'Mt'},
+  {id:'mercury',   name:'Mercury',            formula:'Hg',                           unit:'t'},
+  {id:'so2',       name:'Sulphur Dioxide',    formula:'SO\u2082',                     unit:'Mt'},
+  {id:'lead',      name:'Lead',               formula:'Pb',                           unit:'kt'},
+  {id:'cfcs',      name:'CFCs / ODS',         formula:'CCl\u2082F\u2082',             unit:'kt'},
+  {id:'ddt',       name:'DDT',                formula:'C\u2081\u2084H\u2089Cl\u2085', unit:'kt'},
+];
+
+const PALETTE = {
+  co2: '#b8341c', methane: '#42a5f5', pfas: '#9c27b0',
+  coal: '#1a1a1a', cement: '#c9b98a', steel: '#7a8a9a',
+  aluminium: '#a8d4e8', plastic: '#e91e63', synthN: '#7cb342',
+  phosphate: '#ffb300', mercury: '#5d4037', so2: '#8b6f3d',
+  lead: '#1d4e89', cfcs: '#00897b', ddt: '#e8814a',
+};
+const PALETTE_LIST = Object.values(PALETTE);
+
+const CHRONICLE = {
+  1802: {cat: 'I', text: 'DuPont founds gunpowder mill in Delaware'},
+  1807: {cat: 'L', text: 'Britain abolishes slave trade — extraction continues by other means'},
+  1813: {cat: 'X', text: 'British East India Company monopoly ends — direct Crown rule begins'},
+  1815: {cat: 'W', text: 'Napoleonic Wars end — Britain consolidates global imperial reach'},
+  1819: {cat: 'L', text: 'British Cotton Mills Act limits child labour to 12 hours per day'},
+  1824: {cat: 'I', text: 'Aspdin patents Portland cement in Leeds'},
+  1830: {cat: 'X', text: 'Dutch Cultivation System forces Javanese peasants to grow export crops'},
+  1833: {cat: 'L', text: 'British abolish slavery; £20m compensation paid to slaveholders, none to enslaved'},
+  1839: {cat: 'W', text: 'First Opium War — Britain forces opium and trade onto Qing China'},
+  1842: {cat: 'I', text: 'Lawes patents superphosphate at Rothamsted'},
+  1845: {cat: 'A', text: 'Irish potato famine begins; Britain continues exporting Irish grain'},
+  1848: {cat: 'X', text: 'California Gold Rush — Indigenous Californian population collapses by 80%'},
+  1853: {cat: 'W', text: 'Perry forces Japan open to American trade with naval threat'},
+  1855: {cat: 'I', text: 'Bessemer process patented — mass steel production begins'},
+  1857: {cat: 'R', text: 'Indian Rebellion against East India Company rule'},
+  1859: {cat: 'I', text: 'Drake drills first commercial oil well in Pennsylvania'},
+  1863: {cat: 'I', text: 'Bayer founded as a dye works in Wuppertal'},
+  1865: {cat: 'I', text: 'BASF founded in Mannheim'},
+  1869: {cat: 'X', text: 'Suez Canal opens — built largely by Egyptian forced labour'},
+  1870: {cat: 'I', text: 'Standard Oil incorporated by Rockefeller'},
+  1876: {cat: 'X', text: 'Great Famine of India: 5.5 million die as grain exports continue to Britain'},
+  1879: {cat: 'W', text: 'Anglo-Zulu War — British seize southern African mineral lands'},
+  1884: {cat: 'X', text: 'Berlin Conference partitions Africa among European powers'},
+  1885: {cat: 'X', text: 'Congo Free State established as Leopold II’s personal property'},
+  1886: {cat: 'I', text: 'Hall–Héroult electrolysis — aluminium becomes a bulk metal'},
+  1888: {cat: 'X', text: 'British South Africa Company chartered to extract gold and diamonds'},
+  1893: {cat: 'X', text: 'United States annexes Hawaiian Kingdom; sugar plantations expand'},
+  1898: {cat: 'W', text: 'Spanish-American War — US takes Cuba, Puerto Rico, Philippines, Guam'},
+  1901: {cat: 'X', text: 'Anglo-Persian Oil concession granted — Iranian oil flows to British navy'},
+  1902: {cat: 'I', text: '3M founded as Minnesota Mining and Manufacturing'},
+  1903: {cat: 'A', text: 'Casement Report exposes ~10 million dead in Congo rubber extraction'},
+  1907: {cat: 'I', text: 'Baekeland patents Bakelite — first fully synthetic plastic'},
+  1908: {cat: 'I', text: 'Ford Model T begins production'},
+  1911: {cat: 'A', text: 'Triangle Shirtwaist fire kills 146 garment workers in New York'},
+  1913: {cat: 'I', text: 'BASF Oppau opens — industrial Haber–Bosch begins'},
+  1914: {cat: 'W', text: 'World War I — chemical and steel industries surge across imperial economies'},
+  1915: {cat: 'W', text: 'Armenian genocide; Ottoman oil fields seized by British'},
+  1917: {cat: 'R', text: 'Russian Revolution; British Balfour Declaration on Palestine'},
+  1919: {cat: 'R', text: 'Amritsar massacre; Egyptian Revolution; May Fourth movement in China'},
+  1923: {cat: 'I', text: 'Tetraethyl lead added to gasoline by Ethyl Corporation'},
+  1925: {cat: 'A', text: 'Workers begin dying at Ethyl Corporation’s Bayway leaded-gasoline plant'},
+  1928: {cat: 'I', text: 'Midgley synthesises CFC-12 at General Motors'},
+  1932: {cat: 'X', text: 'Iraq Petroleum Company consolidates British, French, US, Dutch oil claims'},
+  1933: {cat: 'L', text: 'US Tennessee Valley Authority dams flood Cherokee and Black communities'},
+  1935: {cat: 'I', text: 'Carothers patents nylon at DuPont'},
+  1938: {cat: 'I', text: 'PFOA first synthesised at DuPont'},
+  1939: {cat: 'I', text: 'Müller discovers DDT’s insecticidal properties'},
+  1940: {cat: 'W', text: 'Battle of Britain — aviation fuel imports from Caribbean and Persian Gulf surge'},
+  1942: {cat: 'I', text: 'Manhattan Project begins — uranium sourced from Congo’s Shinkolobwe mine'},
+  1943: {cat: 'A', text: 'Bengal Famine: 3 million die as British divert grain to war effort'},
+  1945: {cat: 'W', text: 'Hiroshima and Nagasaki — atmospheric nuclear era begins'},
+  1946: {cat: 'X', text: 'Bikini Atoll tests begin — Marshallese forcibly relocated'},
+  1947: {cat: 'R', text: 'Indian independence; Partition displaces 15 million'},
+  1948: {cat: 'A', text: 'Donora smog kills 20 in Pennsylvania, sickens 6,000'},
+  1950: {cat: 'I', text: 'Polyethylene production begins at industrial scale'},
+  1951: {cat: 'R', text: 'Iran nationalises Anglo-Iranian Oil under Mossadegh'},
+  1952: {cat: 'A', text: 'Great Smog of London kills ~12,000 in five days'},
+  1953: {cat: 'W', text: 'CIA-MI6 coup ousts Mossadegh; Iranian oil returns to Anglo-American control'},
+  1954: {cat: 'R', text: 'Algerian War begins; French nuclear tests begin in Saharan Algeria'},
+  1956: {cat: 'L', text: 'UK Clean Air Act — air pollution exported, not eliminated'},
+  1957: {cat: 'A', text: 'Windscale nuclear fire spreads radioactivity across northern England'},
+  1958: {cat: 'E', text: 'Mauna Loa Observatory begins continuous CO₂ monitoring'},
+  1960: {cat: 'W', text: 'Vietnam War escalates — Agent Orange (DuPont, Monsanto, Dow) spraying begins'},
+  1961: {cat: 'R', text: 'Frantz Fanon publishes The Wretched of the Earth'},
+  1962: {cat: 'E', text: 'Carson publishes Silent Spring'},
+  1963: {cat: 'L', text: 'Limited Test Ban Treaty ends atmospheric nuclear testing — fallout already global'},
+  1964: {cat: 'X', text: 'Brazil military coup, US-backed; Amazon opened to ranchers and miners'},
+  1967: {cat: 'A', text: 'Torrey Canyon oil spill on Cornwall coast'},
+  1968: {cat: 'E', text: 'Apollo 8 Earthrise photograph reframes planetary consciousness'},
+  1969: {cat: 'A', text: 'Cuyahoga River catches fire — Ohio'},
+  1970: {cat: 'L', text: 'US EPA founded; first Earth Day; US Clean Air Act'},
+  1971: {cat: 'R', text: 'Greenpeace founded — protest against US nuclear testing at Amchitka'},
+  1972: {cat: 'L', text: 'US bans agricultural DDT — manufacture and export to Global South continues'},
+  1973: {cat: 'W', text: 'OPEC oil embargo briefly redirects power toward producer states'},
+  1974: {cat: 'E', text: 'Rowland and Molina publish ozone-destruction hypothesis for CFCs'},
+  1976: {cat: 'A', text: 'Seveso releases dioxin in Italy'},
+  1978: {cat: 'R', text: 'Chipko movement: Indian forest-protection grows from women in Uttarakhand'},
+  1979: {cat: 'A', text: 'Three Mile Island partial meltdown — Pennsylvania'},
+  1980: {cat: 'L', text: 'US Superfund Act — domestic cleanup, no provision for damage abroad'},
+  1984: {cat: 'A', text: 'Bhopal disaster — Union Carbide kills thousands; settlement averages $470 per victim'},
+  1985: {cat: 'E', text: 'Farman et al. discover the Antarctic ozone hole'},
+  1986: {cat: 'A', text: 'Chernobyl reactor 4 explodes — radioactive plume crosses Europe'},
+  1987: {cat: 'L', text: 'Montreal Protocol on ozone-depleting substances signed'},
+  1988: {cat: 'R', text: 'Chico Mendes, Brazilian rubber tapper, assassinated for forest defence'},
+  1989: {cat: 'D', text: 'Basel Convention drafted as Global South demands halt to waste exports'},
+  1990: {cat: 'L', text: 'US Clean Air Act amendments tighten domestic standards'},
+  1991: {cat: 'W', text: 'Gulf War — Kuwait oil fires burn for nine months'},
+  1992: {cat: 'L', text: 'Rio Earth Summit — UN Framework Convention on Climate Change'},
+  1993: {cat: 'A', text: 'Texaco leaves Ecuador after dumping 17 billion gallons of contaminated water'},
+  1995: {cat: 'R', text: 'Ken Saro-Wiwa executed by Nigerian state; Shell implicated in Ogoni repression'},
+  1997: {cat: 'L', text: 'Kyoto Protocol — Global South exempted from binding cuts'},
+  1998: {cat: 'A', text: 'Aznalcóllar tailings dam ruptures, contaminating Doñana wetlands'},
+  1999: {cat: 'A', text: 'Erika tanker breaks apart, fouling 400km of French coast'},
+  2000: {cat: 'R', text: 'Cochabamba Water War — Bolivians reverse privatisation of water supply'},
+  2001: {cat: 'L', text: 'Stockholm Convention on Persistent Organic Pollutants — DDT exemption retained'},
+  2002: {cat: 'I', text: '3M ceases PFOS production voluntarily; production shifts to short-chain PFAS'},
+  2003: {cat: 'W', text: 'Iraq War begins — oil infrastructure central to occupation'},
+  2005: {cat: 'L', text: 'EU Emissions Trading Scheme — carbon offsetting opens new extractions in Global South'},
+  2006: {cat: 'A', text: 'Trafigura dumps toxic waste at Abidjan — 17 dead, 100,000 sickened'},
+  2008: {cat: 'A', text: 'TVA Kingston coal-ash spill — Tennessee'},
+  2009: {cat: 'R', text: 'Bagua massacre — Peruvian state kills Indigenous Awajún and Wampís protecting Amazon'},
+  2010: {cat: 'A', text: 'Deepwater Horizon spills 5 million barrels in the Gulf of Mexico'},
+  2011: {cat: 'A', text: 'Fukushima Daiichi nuclear disaster following Tōhoku earthquake'},
+  2012: {cat: 'R', text: 'Idle No More movement begins among First Nations in Canada'},
+  2013: {cat: 'L', text: 'Minamata Convention on Mercury signed'},
+  2014: {cat: 'I', text: 'Global cement production peaks at 4.18 Gt — driven by Chinese urbanisation'},
+  2015: {cat: 'L', text: 'Paris Agreement adopted; Loss and Damage funding deferred'},
+  2016: {cat: 'R', text: 'Berta Cáceres, Honduran Lenca water defender, assassinated'},
+  2017: {cat: 'L', text: 'US announces withdrawal from Paris Agreement'},
+  2018: {cat: 'R', text: 'Standing Rock Sioux water protectors face militarised response'},
+  2019: {cat: 'A', text: 'Brumadinho dam collapse in Brazil kills 270 — Vale tailings'},
+  2020: {cat: 'A', text: 'COVID-19 pandemic exposes who is essential and who is exposed'},
+  2021: {cat: 'L', text: 'Algeria phases out leaded gasoline — Global North did so 25 years earlier'},
+  2022: {cat: 'W', text: 'Russia invades Ukraine; European LNG demand drives extraction across Africa and Americas'},
+  2023: {cat: 'E', text: 'Coal at all-time record 8.7 Gt; CO₂ reaches 421 ppm'},
+};
+
+function interp(anchors, year) {
+  const ys = Object.keys(anchors).map(Number).sort((a,b)=>a-b);
+  if (year <= ys[0]) return anchors[ys[0]];
+  if (year >= ys[ys.length-1]) return anchors[ys[ys.length-1]];
+  for (let i=0; i<ys.length-1; i++) {
+    if (year >= ys[i] && year <= ys[i+1]) {
+      const t = (year - ys[i]) / (ys[i+1] - ys[i]);
+      return anchors[ys[i]] + t * (anchors[ys[i+1]] - anchors[ys[i]]);
+    }
+  }
+  return 0;
+}
+const YEARS = [];
+for (let y = 1800; y <= 2023; y++) YEARS.push(y);
+const SERIES = {};
+for (const m of MATERIALS) SERIES[m.id] = YEARS.map(y => interp(ANCHORS[m.id], y));
+
+function hexToRgb(hex) {
+  hex = hex.replace('#', '').trim();
+  if (hex.length === 3) hex = hex.split('').map(c => c+c).join('');
+  return {
+    r: parseInt(hex.substr(0, 2), 16),
+    g: parseInt(hex.substr(2, 2), 16),
+    b: parseInt(hex.substr(4, 2), 16),
+  };
+}
+function hexToRgba(hex, a) {
+  const c = hexToRgb(hex);
+  return `rgba(${c.r}, ${c.g}, ${c.b}, ${a})`;
+}
+
+// =============================================
+// PLAYFUL GLITTER — drift + curl-noise eddies + per-particle wandering
+// =============================================
+class Glitter {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.particles = [];
+    this.dpr = window.devicePixelRatio || 1;
+    this.time = 0;
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    this.spawn(220);
+  }
+  resize() {
+    const rect = this.canvas.getBoundingClientRect();
+    this.canvas.width = Math.round(rect.width * this.dpr);
+    this.canvas.height = Math.round(rect.height * this.dpr);
+    this.canvas.style.width = rect.width + 'px';
+    this.canvas.style.height = rect.height + 'px';
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.ctx.scale(this.dpr, this.dpr);
+    this.w = rect.width;
+    this.h = rect.height;
+  }
+  spawn(n) {
+    for (let i = 0; i < n; i++) this.particles.push(this.makeParticle());
+  }
+  makeParticle() {
+    const color = PALETTE_LIST[Math.floor(Math.random() * PALETTE_LIST.length)];
+    return {
+      x: Math.random() * this.w,
+      y: Math.random() * this.h,
+      // Velocity — small initial random component, will quickly settle into falling motion
+      vx: (Math.random() - 0.5) * 0.18,
+      vy: Math.random() * 0.25,           // start with mild downward bias
+      // Preferred drift — sideways tendency only; gravity provides the down
+      driftX: (Math.random() - 0.5) * 0.18,
+      driftY: 0,
+      phaseA: Math.random() * Math.PI * 2,
+      phaseB: Math.random() * Math.PI * 2,
+      phaseC: Math.random() * Math.PI * 2,
+      freqA: 0.00018 + Math.random() * 0.00025,
+      freqB: 0.00022 + Math.random() * 0.00028,
+      freqC: 0.00012 + Math.random() * 0.00018,
+      wanderAmp: 0.6 + Math.random() * 0.9,
+      // Slight per-particle gravity variation — heavier particles fall a touch faster
+      gravityFactor: 0.85 + Math.random() * 0.30,  // 0.85 to 1.15
+      size: Math.random() * 4 + 3,
+      tumble: Math.random() * Math.PI * 2,
+      tumbleSpeed: (Math.random() - 0.5) * 0.012,
+      color: color,
+    };
+  }
+  // Soft curl-noise-like field — very gentle, large eddies, slow temporal evolution
+  curlField(x, y, t) {
+    // Smaller spatial frequency = larger smoother eddies
+    const sx = x * 0.0015;
+    const sy = y * 0.0015;
+    // Slower temporal evolution
+    const fx = Math.cos(sy * 1.2 + t * 0.025) * Math.sin(sx * 0.8 - t * 0.018);
+    const fy = Math.sin(sx * 1.1 - t * 0.022) * Math.cos(sy * 0.9 + t * 0.016);
+    return [fx, fy];
+  }
+  update() {
+    this.time += 1;
+    const ACCEL = 0.0044;       // +10% from 0.0040
+    const DAMPING = 0.978;      // unchanged — keeps the same terminal-velocity feel
+    const GRAVITY = 0.0154;     // +10% from 0.014
+    const MAX_SPEED = 1.10;     // +10% from 1.0
+
+    for (const p of this.particles) {
+      let ax = 0, ay = 0;
+
+      // 1. GRAVITY — constant downward pull, modulated per-particle for variety
+      ay += GRAVITY * p.gravityFactor;
+
+      // 2. Sideways drift preference — eases vx toward driftX
+      ax += (p.driftX - p.vx) * 0.025;
+
+      // 3. Curl-field eddy
+      const [fx, fy] = this.curlField(p.x, p.y, this.time);
+      ax += fx * 0.20;
+      ay += fy * 0.12;     // weaker on Y so it perturbs the fall but doesn't override it
+
+      // 4. Per-particle wandering
+      ax += Math.sin(this.time * p.freqA + p.phaseA) * p.wanderAmp * 0.10;
+      ay += Math.cos(this.time * p.freqB + p.phaseB) * p.wanderAmp * 0.06;
+
+      // 5. Gentle ambient swirl
+      const cx = this.w / 2, cy = this.h / 2;
+      const dx = p.x - cx, dy = p.y - cy;
+      const swirl = Math.sin(this.time * 0.0006 + p.phaseC) * 0.0003;
+      ax += -dy * swirl;
+      ay +=  dx * swirl;
+
+      // Apply acceleration with damping (creates terminal velocity for gravity)
+      p.vx = (p.vx + ax * ACCEL) * DAMPING;
+      p.vy = (p.vy + ay * ACCEL) * DAMPING;
+
+      // Speed cap — but allow Y to be a bit higher than X (gravity dominates)
+      const speed = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+      if (speed > MAX_SPEED) {
+        p.vx = (p.vx / speed) * MAX_SPEED;
+        p.vy = (p.vy / speed) * MAX_SPEED;
+      }
+
+      // Move
+      p.x += p.vx;
+      p.y += p.vy;
+
+      // Tumble
+      p.tumble += p.tumbleSpeed;
+      p.tumbleSpeed += Math.sin(this.time * 0.0008 + p.phaseA) * 0.00003;
+      p.tumbleSpeed = Math.max(-0.020, Math.min(0.020, p.tumbleSpeed));
+
+      // Horizontal wrap (sides)
+      if (p.x < -30) p.x = this.w + 30;
+      if (p.x > this.w + 30) p.x = -30;
+
+      // Vertical respawn — when a particle falls off the bottom, send it back to the top
+      // with a fresh horizontal position, so the field looks like an endless cascade
+      if (p.y > this.h + 30) {
+        p.y = -30;
+        p.x = Math.random() * this.w;
+        p.vy = Math.random() * 0.2;     // gentle initial downward velocity
+        p.vx = (Math.random() - 0.5) * 0.15;
+      }
+      // Also handle the rare case of upward-wrapping (curl can push some up off-screen)
+      if (p.y < -60) {
+        p.y = -30;
+        p.vy = 0.1;
+      }
+    }
+  }
+  draw() {
+    this.ctx.clearRect(0, 0, this.w, this.h);
+    for (const p of this.particles) {
+      const intensity = Math.abs(Math.cos(p.tumble));
+      const sx = 0.3 + intensity * 0.7;
+      const brightness = Math.pow(intensity, 0.6);
+      this.ctx.save();
+      this.ctx.translate(p.x, p.y);
+      this.ctx.rotate(p.tumble * 0.3);
+      this.ctx.scale(sx, 1);
+      this.ctx.globalAlpha = 0.20 + brightness * 0.55;
+      this.ctx.fillStyle = p.color;
+      this.ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+      this.ctx.restore();
+    }
+    this.ctx.globalAlpha = 1;
+  }
+  loop() {
+    this.update();
+    this.draw();
+    requestAnimationFrame(() => this.loop());
+  }
+}
+
+// =============================================
+// CHART
+// =============================================
+class Chart {
+  constructor(material, container) {
+    this.material = material;
+    this.container = container;
+    this.canvas = container.querySelector('canvas');
+    this.ctx = this.canvas.getContext('2d');
+    this.valueEl = container.querySelector('[data-now-value]');
+    this.values = SERIES[material.id];
+    this.max = Math.max(...this.values);
+    this.color = PALETTE[material.id];
+    this.lastIdx = 0;
+    this.dpr = window.devicePixelRatio || 1;
+    this.resize();
+    new ResizeObserver(() => this.resize()).observe(this.canvas.parentElement);
+  }
+  resize() {
+    const rect = this.canvas.parentElement.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    this.canvas.width = Math.round(rect.width * this.dpr);
+    this.canvas.height = Math.round(rect.height * this.dpr);
+    this.canvas.style.width = rect.width + 'px';
+    this.canvas.style.height = rect.height + 'px';
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.ctx.scale(this.dpr, this.dpr);
+    this.ctx.imageSmoothingEnabled = true;
+    this.ctx.imageSmoothingQuality = 'high';
+    this.w = rect.width;
+    this.h = rect.height;
+    this.draw(this.lastIdx);
+  }
+  draw(currentIdx) {
+    if (!this.w || !this.h) return;
+    this.lastIdx = currentIdx;
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, this.w, this.h);
+    if (this.max === 0) return;
+
+    const padX = 4, padTop = 4, padBot = 4;
+    const innerW = this.w - padX * 2;
+    const innerH = this.h - padTop - padBot;
+
+    ctx.strokeStyle = 'rgba(10, 9, 8, 0.05)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padX, padTop + innerH + 0.5);
+    ctx.lineTo(padX + innerW, padTop + innerH + 0.5);
+    ctx.stroke();
+
+    const points = [];
+    for (let i = 0; i < this.values.length; i++) {
+      const t = i / (this.values.length - 1);
+      points.push({
+        x: padX + t * innerW,
+        y: padTop + (1 - this.values[i] / this.max) * innerH,
+      });
+    }
+
+    const gradFill = ctx.createLinearGradient(0, padTop, 0, padTop + innerH);
+    gradFill.addColorStop(0, hexToRgba(this.color, 0.10));
+    gradFill.addColorStop(1, hexToRgba(this.color, 0.01));
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, padTop + innerH);
+    for (const p of points) ctx.lineTo(p.x, p.y);
+    ctx.lineTo(points[points.length-1].x, padTop + innerH);
+    ctx.closePath();
+    ctx.fillStyle = gradFill;
+    ctx.fill();
+
+    ctx.beginPath();
+    for (let i = 0; i < points.length; i++) {
+      if (i === 0) ctx.moveTo(points[i].x, points[i].y);
+      else ctx.lineTo(points[i].x, points[i].y);
+    }
+    ctx.strokeStyle = hexToRgba(this.color, 0.25);
+    ctx.lineWidth = 0.7;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'butt';
+    ctx.stroke();
+
+    if (currentIdx > 0) {
+      ctx.beginPath();
+      for (let i = 0; i <= currentIdx && i < points.length; i++) {
+        if (i === 0) ctx.moveTo(points[i].x, points[i].y);
+        else ctx.lineTo(points[i].x, points[i].y);
+      }
+      ctx.strokeStyle = this.color;
+      ctx.lineWidth = 1;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'butt';
+      ctx.stroke();
+    }
+
+    if (currentIdx >= 0 && currentIdx < points.length) {
+      const x = points[currentIdx].x;
+      ctx.beginPath();
+      ctx.setLineDash([2, 3]);
+      ctx.moveTo(x, padTop);
+      ctx.lineTo(x, padTop + innerH);
+      ctx.strokeStyle = hexToRgba(this.color, 0.35);
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const y = points[currentIdx].y;
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x, y, 2, 0, Math.PI * 2);
+      ctx.fillStyle = this.color;
+      ctx.fill();
+    }
+  }
+  formatValue(v) {
+    if (v === 0) return '0';
+    if (v < 0.001) return v.toExponential(1);
+    if (v < 0.01) return v.toFixed(3);
+    if (v < 1) return v.toFixed(2);
+    if (v < 100) return v.toFixed(1);
+    return Math.round(v).toLocaleString('en-US');
+  }
+  updateNow(idx) {
+    this.draw(idx);
+    if (this.valueEl) this.valueEl.textContent = this.formatValue(this.values[idx]);
+  }
+}
+
+function formatStatic(v) {
+  if (v === 0) return '0';
+  if (v < 0.001) return v.toExponential(1);
+  if (v < 0.01) return v.toFixed(3);
+  if (v < 1) return v.toFixed(2);
+  if (v < 100) return v.toFixed(1);
+  return Math.round(v).toLocaleString('en-US');
+}
+
+function buildGrid() {
+  const grid = document.getElementById('grid');
+  const charts = [];
+  const ordered = [
+    'co2', 'methane', 'pfas',
+    'coal', 'cement', 'steel',
+    'aluminium', 'plastic', 'synthN',
+    'phosphate', 'mercury', 'so2',
+    'lead', 'cfcs', 'ddt',
+  ];
+  for (const id of ordered) {
+    const m = MATERIALS.find(x => x.id === id);
+    const div = document.createElement('div');
+    div.className = 'chart';
+    div.style.setProperty('--chart-color', PALETTE[id]);
+    div.innerHTML = `
+      <div class="chart-name">${m.name}</div>
+      <div class="chart-meta">
+        <span class="chart-formula">${m.formula}</span>
+        <span style="opacity:0.5">&middot;</span>
+        <span>${m.unit}/yr</span>
+      </div>
+      <div class="chart-canvas-wrap"><canvas></canvas></div>
+      <div class="chart-footer">
+        <div>
+          <div class="ctf-label">1800</div>
+          <div class="ctf-value">${formatStatic(SERIES[id][0])}</div>
+        </div>
+        <div>
+          <div class="ctf-label">Now</div>
+          <div class="ctf-value ctf-now" data-now-value>&mdash;</div>
+        </div>
+        <div>
+          <div class="ctf-label">2023</div>
+          <div class="ctf-value">${formatStatic(SERIES[id][223])}</div>
+        </div>
+      </div>
+    `;
+    grid.appendChild(div);
+    charts.push(new Chart(m, div));
+  }
+  return charts;
+}
+
+// =============================================
+// TIMELINE — 15 minutes per cycle (4 sec/year)
+// Chronicle text appears AT its year, lingers for 6 seconds after the year passes,
+// then fades out. Year display always matches what's currently being shown.
+// =============================================
+const CYCLE_MS = 15 * 60 * 1000;       // 15 minutes per full pass
+const RESTART_PAUSE_MS = 3000;         // longer pause at the end
+const SEC_PER_YEAR = CYCLE_MS / 224;   // ~4.0 seconds per year
+const LINGER_MS = 6000;                // chronicle text lingers 6 sec after its year passes
+
+class Timeline {
+  constructor(charts) {
+    this.charts = charts;
+    this.yearDisplay = document.getElementById('year-display');
+    this.yearContext = document.getElementById('year-context');
+    this.yearProgress = document.getElementById('year-progress');
+    this.flash = document.getElementById('restart-flash');
+    this.startTime = performance.now();
+    this.lastIdx = -1;
+    this.activeChronicleYear = null;
+    this.chronicleClearTimer = null;
+  }
+  tick(now) {
+    const elapsed = (now - this.startTime) % (CYCLE_MS + RESTART_PAUSE_MS);
+    if (elapsed > CYCLE_MS) {
+      this.flash.classList.add('is-flashing');
+      if (this.lastIdx !== 223) this.setIdx(223);
+      requestAnimationFrame(t => this.tick(t));
+      return;
+    } else {
+      this.flash.classList.remove('is-flashing');
+    }
+    const t = elapsed / CYCLE_MS;
+    const idx = Math.floor(t * 224);
+    const clamped = Math.max(0, Math.min(223, idx));
+    if (clamped !== this.lastIdx) {
+      this.setIdx(clamped);
+      this.lastIdx = clamped;
+    }
+    requestAnimationFrame(t2 => this.tick(t2));
+  }
+  setIdx(idx) {
+    const year = 1800 + idx;
+    this.yearDisplay.textContent = year;
+    this.yearProgress.textContent = String(idx + 1).padStart(3, '0') + ' / 224';
+    for (const c of this.charts) c.updateNow(idx);
+
+    // Chronicle: if THIS year has an entry, show it.
+    // It will linger 6 seconds after this year passes, then fade out.
+    if (CHRONICLE[year]) {
+      // New entry triggers — replace immediately
+      const entry = CHRONICLE[year];
+      this.activeChronicleYear = year;
+      this.yearContext.textContent = entry.text;
+      this.yearContext.classList.add('is-visible');
+      // Cancel any pending fade-out
+      if (this.chronicleClearTimer) {
+        clearTimeout(this.chronicleClearTimer);
+        this.chronicleClearTimer = null;
+      }
+    } else {
+      // No entry for this year. If we're past the active entry's year by enough time,
+      // start the linger countdown.
+      if (this.activeChronicleYear !== null && !this.chronicleClearTimer) {
+        // Start linger timer when we leave the entry's year
+        this.chronicleClearTimer = setTimeout(() => {
+          this.yearContext.classList.remove('is-visible');
+          this.activeChronicleYear = null;
+          this.chronicleClearTimer = null;
+        }, LINGER_MS);
+      }
+    }
+
+    if (idx === 0) {
+      this.activeChronicleYear = null;
+      if (this.chronicleClearTimer) {
+        clearTimeout(this.chronicleClearTimer);
+        this.chronicleClearTimer = null;
+      }
+      this.yearContext.classList.remove('is-visible');
+      this.yearContext.textContent = '';
+    }
+  }
+  start() {
+    requestAnimationFrame(t => this.tick(t));
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  const glitter = new Glitter(document.getElementById('glitter'));
+  glitter.loop();
+  const charts = buildGrid();
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      for (const c of charts) c.resize();
+      const timeline = new Timeline(charts);
+      timeline.start();
+    });
+  });
+});
+</script>
+
+</body>
+</html>
